@@ -190,6 +190,8 @@ fn maybe_push_pane_changes(
                     serial: 0,
                 })?;
             }
+            // drag and drop is only supported for local panes
+            Alert::KittyDnd(_) => {}
             alert => {
                 sender.send(DecodedPdu {
                     pdu: Pdu::NotifyAlert(NotifyAlert {

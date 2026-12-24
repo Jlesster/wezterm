@@ -368,6 +368,7 @@ pub struct TerminalState {
     term_version: String,
 
     writer: BufWriter<ThreadedWriter>,
+    kitty_dnd: crate::kitty_dnd::Assembler,
 
     image_cache: lru::LruCache<[u8; 32], Arc<ImageData>>,
     sixel_scrolls_right: bool,
@@ -580,6 +581,7 @@ impl TerminalState {
             term_program: term_program.to_string(),
             term_version: term_version.to_string(),
             writer,
+            kitty_dnd: Default::default(),
             image_cache: lru::LruCache::new(NonZeroUsize::new(16).unwrap()),
             user_vars: HashMap::new(),
             kitty_img: Default::default(),
@@ -881,6 +883,22 @@ impl TerminalState {
     /// GUI application to decide about fragmenting a large paste.
     pub fn bracketed_paste_enabled(&self) -> bool {
         self.bracketed_paste
+    }
+
+    /// Handle the parameters of an OSC 72
+    fn kitty_dnd_osc(&mut self, params: &[Vec<u8>]) {
+        let meta = params.first().map(Vec::as_slice).unwrap_or(b"");
+        let payload = params.get(1..).unwrap_or(&[]).join(&b';');
+        for command in self.kitty_dnd.push(meta, &payload) {
+            if command.request == crate::kitty_dnd::Request::Query {
+                // Answered here so that it stays ahead of a following DA1 reply
+                let reply = crate::kitty_dnd::encode(command.id, "t=q", "");
+                self.writer.write_all(reply.as_bytes()).ok();
+                self.writer.flush().ok();
+            } else if let Some(handler) = self.alert_handler.as_mut() {
+                handler.alert(Alert::KittyDnd(command));
+            }
+        }
     }
 
     /// Advise the terminal about a change in its focus state

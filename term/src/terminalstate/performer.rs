@@ -677,6 +677,13 @@ impl<'a> Performer<'a> {
             // reset graphic rendition, erase all positions, move active position to first
             // character position of first line.
             Esc::Code(EscCode::FullReset) => {
+                self.kitty_dnd = Default::default();
+                if let Some(handler) = self.alert_handler.as_mut() {
+                    handler.alert(Alert::KittyDnd(crate::kitty_dnd::Command {
+                        id: 0,
+                        request: crate::kitty_dnd::Request::Reset,
+                    }));
+                }
                 let seqno = self.seqno;
                 self.pen = Default::default();
                 self.cursor = Default::default();
@@ -777,6 +784,11 @@ impl<'a> Performer<'a> {
             }
             OperatingSystemCommand::SetHyperlink(link) => {
                 self.set_hyperlink(link);
+            }
+            OperatingSystemCommand::Unspecified(unspec)
+                if unspec.first().map(Vec::as_slice) == Some(b"72") =>
+            {
+                self.kitty_dnd_osc(&unspec[1..]);
             }
             OperatingSystemCommand::Unspecified(unspec) => {
                 if self.config.log_unknown_escape_sequences() {

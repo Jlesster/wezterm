@@ -1220,6 +1220,10 @@ impl TermWindow {
                     self.update_title();
                 }
                 MuxNotification::Alert {
+                    alert: Alert::KittyDnd(_),
+                    ..
+                } => {}
+                MuxNotification::Alert {
                     alert: Alert::PaletteChanged,
                     pane_id,
                 } => {
@@ -1515,6 +1519,10 @@ impl TermWindow {
                     return true;
                 }
             }
+            MuxNotification::Alert {
+                alert: Alert::KittyDnd(_),
+                ..
+            } => return true,
             MuxNotification::Alert {
                 alert: Alert::ToastNotification { .. },
                 ..

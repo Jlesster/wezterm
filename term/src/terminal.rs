@@ -71,6 +71,9 @@ pub enum Alert {
     OutputSinceFocusLost,
     /// A change to the progress bar state
     Progress(Progress),
+    /// The application sent a kitty drag and drop (OSC 72) request.
+    /// Keep this last: the mux codec encodes variants by position.
+    KittyDnd(crate::kitty_dnd::Command),
 }
 
 pub trait AlertHandler: Send + Sync {

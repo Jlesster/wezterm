@@ -13,6 +13,7 @@ readme = "README.md"
 use_serde = ["termwiz/use_serde", "wezterm-cell/use_serde", "wezterm-escape-parser/use_serde", "wezterm-surface/use_serde"]
 
 [dependencies]
+base64 = { workspace = true, features = ["std"] }
 anyhow.workspace = true
 bitflags.workspace = true
 csscolorparser.workspace = true

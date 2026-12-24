@@ -24,6 +24,7 @@ use wezterm_dynamic::{FromDynamic, ToDynamic};
 use wezterm_surface::SequenceNo;
 
 pub mod config;
+pub mod kitty_dnd;
 pub use config::TerminalConfiguration;
 
 pub mod input;

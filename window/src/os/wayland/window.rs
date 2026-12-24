@@ -5,12 +5,12 @@ use std::convert::TryInto;
 use std::io::Read;
 use std::num::NonZeroU32;
 use std::os::fd::AsRawFd;
-use std::path::PathBuf;
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use crate::{DndCommand, DndEvent};
 use anyhow::{anyhow, bail};
 use async_io::Timer;
 use async_trait::async_trait;
@@ -500,6 +500,15 @@ impl WindowOps for WaylandWindow {
         .detach();
     }
 
+    fn dnd(&self, command: DndCommand) {
+        let window_id = self.0;
+        promise::spawn::spawn_into_main_thread(async move {
+            let conn = crate::Connection::get().unwrap().wayland();
+            conn.wayland_state.borrow().dnd_command(window_id, command);
+        })
+        .detach();
+    }
+
     fn toggle_fullscreen(&self) {
         WaylandConnection::with_window_inner(self.0, move |inner| {
             if inner.window_state.contains(WindowState::FULL_SCREEN) {
@@ -711,8 +720,38 @@ impl WaylandWindowInner {
         self.dimensions.pixels_to_surface(pixels)
     }
 
-    pub(super) fn dispatch_dropped_files(&mut self, paths: Vec<PathBuf>) {
-        self.events.dispatch(WindowEvent::DroppedFile(paths));
+    pub(super) fn dnd_surface(&self) -> Option<WlSurface> {
+        self.window.as_ref().map(|w| w.wl_surface().clone())
+    }
+
+    pub(super) fn dispatch_dnd(&mut self, mut event: DndEvent) {
+        match &mut event {
+            DndEvent::Motion { coords, .. } | DndEvent::Drop { coords, .. } => {
+                *coords = Point::new(
+                    self.surface_to_pixels(coords.x as i32) as isize,
+                    self.surface_to_pixels(coords.y as i32) as isize,
+                );
+            }
+            _ => {}
+        }
+        // The compositor takes over the pointer, so we never see the
+        // button release. Make one up.
+        let release = matches!(event, DndEvent::DragStarted(true));
+        self.events.dispatch(WindowEvent::Dnd(event));
+        if release {
+            self.mouse_buttons -= MouseButtons::LEFT;
+            let coords = self.last_mouse_coords;
+            self.events.dispatch(WindowEvent::MouseEvent(MouseEvent {
+                kind: MouseEventKind::Release(MousePress::Left),
+                coords,
+                screen_coords: ScreenPoint::new(
+                    coords.x + self.dimensions.pixel_width as isize,
+                    coords.y + self.dimensions.pixel_height as isize,
+                ),
+                mouse_buttons: self.mouse_buttons,
+                modifiers: self.modifiers,
+            }));
+        }
     }
 
     pub(crate) fn dispatch_pending_mouse(&mut self) {

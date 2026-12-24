@@ -87,6 +87,9 @@ wayland-protocols = {workspace=true, optional=true}
 wayland-protocols-plasma = {workspace=true, optional=true}
 wayland-client = {workspace=true, optional=true}
 wayland-egl = {workspace=true, optional=true}
+freedesktop-icons = "0.4"
+mime_guess = "2"
+resvg = "0.45"
 
 [target.'cfg(target_os="macos")'.dependencies]
 cgl.workspace = true

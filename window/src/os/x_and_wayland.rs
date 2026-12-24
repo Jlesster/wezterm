@@ -8,6 +8,7 @@ use crate::os::wayland::window::WaylandWindow;
 use crate::os::x11::connection::XConnection;
 use crate::os::x11::window::XWindow;
 use crate::screen::Screens;
+use crate::DndCommand;
 use crate::{
     Appearance, Clipboard, CursorIcon, Rect, RequestedWindowGeometry, ResizeIncrement, ScreenPoint,
     WindowEvent, WindowOps,
@@ -335,6 +336,14 @@ impl WindowOps for Window {
             Self::X11(x) => x.set_icon(image),
             #[cfg(feature = "wayland")]
             Self::Wayland(w) => w.set_icon(image),
+        }
+    }
+
+    fn dnd(&self, command: DndCommand) {
+        match self {
+            Self::X11(_) => {}
+            #[cfg(feature = "wayland")]
+            Self::Wayland(w) => w.dnd(command),
         }
     }
 

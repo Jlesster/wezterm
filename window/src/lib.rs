@@ -8,6 +8,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use thiserror::Error;
 use url::Url;
+mod dnd;
+pub use dnd::*;
 pub mod bitmaps;
 pub use wezterm_color_types as color;
 mod configuration;
@@ -199,6 +201,9 @@ pub enum WindowEvent {
     // Called when the files are dropped into the window
     DroppedFile(Vec<PathBuf>),
 
+    /// Drag and drop (Wayland only)
+    Dnd(DndEvent),
+
     // Called when urls are dropped into the window
     DroppedUrl(Vec<Url>),
 
@@ -319,6 +324,9 @@ pub trait WindowOps {
     /// Depending on the system this may be shown in its titlebar
     /// and/or in the task manager/task switcher
     fn set_icon(&self, _image: Image) {}
+
+    /// Control drag and drop. Ignored except on Wayland
+    fn dnd(&self, _command: DndCommand) {}
 
     fn maximize(&self) {}
     fn restore(&self) {}

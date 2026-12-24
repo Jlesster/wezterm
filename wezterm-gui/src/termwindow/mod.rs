@@ -1061,6 +1061,7 @@ impl TermWindow {
                 Ok(true)
             }
             WindowEvent::DraggedFile(_) => Ok(true),
+            WindowEvent::Dnd(_) => Ok(true),
         }
     }
 

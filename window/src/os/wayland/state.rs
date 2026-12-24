@@ -71,6 +71,7 @@ pub(super) struct WaylandState {
     /// Protocol object for clipboard and drag-and-drop.
     /// None until first seat capability event is received.
     pub(super) data_device: Option<DataDevice>,
+    pub(super) dnd: RefCell<super::drag_and_drop::DndState>,
     /// Most recent incoming clipboard offer from another Wayland client (regular clipboard).
     /// Updated on every `wl_data_device::selection` event; read when pasting data.
     pub(super) copy_paste_offer: Arc<Mutex<CopyPasteOffer>>,
@@ -132,6 +133,7 @@ impl WaylandState {
             surface_to_pending: HashMap::new(),
             data_device_manager_state: DataDeviceManagerState::bind(globals, qh)?,
             data_device: None,
+            dnd: Default::default(),
             copy_paste_offer: CopyPasteOffer::create(),
             copy_paste_source: None,
             primary_selection_manager: PrimarySelectionManagerState::bind(globals, qh).ok(),

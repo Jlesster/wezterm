@@ -66,6 +66,7 @@ impl super::TermWindow {
         };
 
         self.current_mouse_event.replace(event.clone());
+        self.dnd_mouse(&event);
 
         let border = self.get_os_border();
 

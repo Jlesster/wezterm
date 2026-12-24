@@ -74,6 +74,7 @@ pub mod box_model;
 pub mod charselect;
 pub mod clipboard;
 pub mod keyevent;
+pub mod kitty_dnd;
 pub mod modal;
 mod mouseevent;
 pub mod palette;
@@ -364,6 +365,7 @@ enum EventState {
 }
 
 pub struct TermWindow {
+    dnd: kitty_dnd::DndState,
     pub window: Option<Window>,
     pub config: ConfigHandle,
     pub config_overrides: wezterm_dynamic::Value,
@@ -699,6 +701,7 @@ impl TermWindow {
             palette: None,
             focused: None,
             mux_window_id,
+            dnd: Default::default(),
             mux_window_id_for_subscriptions: Arc::new(Mutex::new(mux_window_id)),
             mux_subscription_dead: Arc::new(AtomicBool::new(false)),
             fonts: Rc::clone(&fontconfig),
@@ -1061,7 +1064,10 @@ impl TermWindow {
                 Ok(true)
             }
             WindowEvent::DraggedFile(_) => Ok(true),
-            WindowEvent::Dnd(_) => Ok(true),
+            WindowEvent::Dnd(event) => {
+                self.dnd_event(event);
+                Ok(true)
+            }
         }
     }
 
@@ -1221,9 +1227,13 @@ impl TermWindow {
                     self.update_title();
                 }
                 MuxNotification::Alert {
-                    alert: Alert::KittyDnd(_),
-                    ..
-                } => {}
+                    alert: Alert::KittyDnd(command),
+                    pane_id,
+                } => {
+                    if self.window_contains_pane(pane_id) {
+                        self.dnd_request(pane_id, command);
+                    }
+                }
                 MuxNotification::Alert {
                     alert: Alert::PaletteChanged,
                     pane_id,
@@ -1523,7 +1533,9 @@ impl TermWindow {
             MuxNotification::Alert {
                 alert: Alert::KittyDnd(_),
                 ..
-            } => return true,
+            } => {
+                // fall through
+            }
             MuxNotification::Alert {
                 alert: Alert::ToastNotification { .. },
                 ..

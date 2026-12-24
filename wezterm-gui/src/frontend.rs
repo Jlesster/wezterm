@@ -147,9 +147,12 @@ impl GuiFrontEnd {
                         | Alert::WindowTitleChanged(_)
                         | Alert::TabTitleChanged(_)
                         | Alert::IconTitleChanged(_)
-                        | Alert::SetUserVar { .. }
-                        | Alert::KittyDnd(_),
+                        | Alert::SetUserVar { .. },
                 } => {}
+                MuxNotification::Alert {
+                    pane_id,
+                    alert: Alert::KittyDnd(command),
+                } => crate::termwindow::kitty_dnd::record_dnd_state(pane_id, &command),
                 MuxNotification::Empty => {
                     if config::configuration().quit_when_all_windows_are_closed {
                         promise::spawn::spawn_into_main_thread(async move {
